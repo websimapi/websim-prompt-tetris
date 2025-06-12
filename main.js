@@ -90,10 +90,11 @@ function getNextTexture() {
     if (textureQueue.length === 0) {
         console.warn("Texture queue empty, using fallback color.");
         fillTextureQueue();
+        displayPrompt("Default", null, null);
         return { prompt: "Default", author: null, texture: null };
     }
     const item = textureQueue.shift();
-    displayPrompt(item.prompt, item.author);
+    displayPrompt(item.prompt, item.author, item.texture);
     fillTextureQueue(); // Top up the queue
     return item;
 }

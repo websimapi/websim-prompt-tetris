@@ -7,6 +7,7 @@ const promptAuthorAvatarEl = document.getElementById('prompt-author-avatar');
 const promptAuthorNameEl = document.getElementById('prompt-author-name');
 const gameOverEl = document.getElementById('game-over');
 const finalScoreEl = document.getElementById('final-score');
+const texturePreviewImageEl = document.getElementById('texture-preview-image');
 const nextPieceCanvas = document.getElementById('next-piece-canvas');
 const nextPieceCtx = nextPieceCanvas.getContext('2d');
 
@@ -26,7 +27,7 @@ export function updateGameStats(score, lines) {
     linesEl.textContent = lines;
 }
 
-export function displayPrompt(prompt, author) {
+export function displayPrompt(prompt, author, texture) {
     fullPromptText = prompt || '...';
     promptTextEl.classList.remove('ellipsized'); // Reset state for the new prompt
 
@@ -44,6 +45,14 @@ export function displayPrompt(prompt, author) {
         promptAuthorEl.classList.remove('hidden');
     } else {
         promptAuthorEl.classList.add('hidden');
+    }
+
+    if (texture && texture.src) {
+        texturePreviewImageEl.src = texture.src;
+        texturePreviewImageEl.parentElement.style.display = 'block';
+    } else {
+        texturePreviewImageEl.src = '';
+        texturePreviewImageEl.parentElement.style.display = 'none';
     }
 }
 

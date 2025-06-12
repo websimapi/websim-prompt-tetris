@@ -203,45 +203,58 @@ export async function generateImage(prompt) {
     }
 }
 
-export async function generateRewardBlockFromBoard(imageDataUrl) {
+export async function generateTrophy(imageDataUrl) {
     try {
-        console.log("Generating reward block from board image...");
+        console.log("AI is analyzing the board...");
         const completion = await websim.chat.completions.create({
             messages: [
                 {
-                    role: "system",
-                    content: `You are an AI assistant that designs unique Tetris block visuals.
-Based on the provided composite image of textures from a game, create a concise textual prompt for a *new, single, unique Tetris block texture*.
-The new texture should be inspired by the themes, colors, and patterns in the input image but should be a novel design suitable for a single Tetris piece.
-Focus on visual description for an image generation model.
-Respond directly with JSON, following this JSON schema, and no other text:
-{ "block_prompt": "description for a new block texture, e.g., 'swirling galaxy inside a crystal cube' or 'glowing lava rock with ancient runes'" }`
+                    role: 'system',
+                    content: `You are an AI assistant that creates concepts for new Tetris blocks.
+You will be shown an image of a Tetris board, composed of various textures.
+Analyze the visual themes, colors, and patterns in the image.
+Based on this analysis, generate a single, coherent concept for a new, unique "trophy" Tetris block that represents the visual essence of the board.
+The concept should be a short, descriptive phrase suitable for an image generation prompt.
+Respond directly with JSON, following this JSON schema, and no other text.
+{
+  "concept": "a short prompt for a new tetris block texture"
+}`
                 },
                 {
-                    role: "user",
+                    role: 'user',
                     content: [
-                        { type: "text", text: "Analyze this composite image and generate a prompt for a new Tetris block texture." },
-                        { type: "image_url", image_url: { url: imageDataUrl } },
-                    ],
+                        {
+                            type: 'text',
+                            text: 'Analyze this Tetris board and generate a trophy block concept.'
+                        },
+                        {
+                            type: 'image_url',
+                            image_url: { url: imageDataUrl }
+                        }
+                    ]
                 }
             ],
             json: true,
         });
 
         const result = JSON.parse(completion.content);
-        if (result && result.block_prompt) {
-            console.log(`Generated reward block prompt: "${result.block_prompt}"`);
-            const imageResult = await websim.imageGen({
-                prompt: `${result.block_prompt}, detailed texture for a single game block, vibrant, high resolution, isolated design`,
-                aspect_ratio: "1:1"
-            });
-            return imageResult.url;
-        } else {
-            console.error("Failed to get a valid block_prompt from AI for reward.", result);
-            return null;
+        const concept = result.concept;
+        console.log(`AI concept: "${concept}"`);
+
+        if (!concept) {
+            throw new Error("AI failed to generate a concept.");
         }
+
+        console.log(`Generating trophy image for: "${concept}"`);
+        const imageResult = await websim.imageGen({
+            prompt: `${concept}, vibrant tetris block texture, seamless pattern`,
+            aspect_ratio: '1:1'
+        });
+
+        return { concept, imageUrl: imageResult.url };
+
     } catch (error) {
-        console.error('Error generating reward block:', error);
-        return null;
+        console.error('Error generating trophy:', error);
+        throw error;
     }
 }

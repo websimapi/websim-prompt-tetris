@@ -166,26 +166,6 @@ export class Tetris {
     });
   }
 
-  getBoardAsImageDataUrl() {
-    const snapshotBlockSize = 10; // Small size for each block in the snapshot
-    const tempCanvas = document.createElement('canvas');
-    tempCanvas.width = COLS * snapshotBlockSize;
-    tempCanvas.height = ROWS * snapshotBlockSize;
-    const tempCtx = tempCanvas.getContext('2d');
-    tempCtx.fillStyle = '#111'; // Background for empty cells
-    tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
-
-    this.board.forEach((row, y) => {
-        row.forEach((value, x) => {
-            // value is an Image object (texture) if it's not 0
-            if (value !== 0 && typeof value === 'object' && value.complete && value.naturalWidth > 0) {
-                tempCtx.drawImage(value, x * snapshotBlockSize, y * snapshotBlockSize, snapshotBlockSize, snapshotBlockSize);
-            }
-        });
-    });
-    return tempCanvas.toDataURL('image/png');
-  }
-
   clearLines() {
     let linesCleared = 0;
     outer: for (let y = this.board.length - 1; y >= 0; y--) {
@@ -213,17 +193,25 @@ export class Tetris {
     this.ctx.fillStyle = '#222';
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-    this.drawMatrix(this.board, { x: 0, y: 0 });
-    this.drawMatrix(this.player.matrix, this.player.pos, this.player.texture);
+    this.drawMatrix(this.ctx, this.board, { x: 0, y: 0 });
+    this.drawMatrix(this.ctx, this.player.matrix, this.player.pos, this.player.texture);
   }
 
-  drawMatrix(matrix, offset, texture) {
+  drawBoardOnCanvas(canvas) {
+      const ctx = canvas.getContext('2d');
+      ctx.scale(BLOCK_SIZE, BLOCK_SIZE);
+      ctx.fillStyle = '#222';
+      ctx.fillRect(0, 0, COLS, ROWS);
+      this.drawMatrix(ctx, this.board, { x: 0, y: 0 });
+  }
+
+  drawMatrix(ctx, matrix, offset, texture) {
     matrix.forEach((row, y) => {
       row.forEach((value, x) => {
         if (value !== 0) {
           const blockTexture = (typeof value === 'object' && value !== null) ? value : texture;
           if (blockTexture && blockTexture.complete && blockTexture.naturalWidth > 0) {
-              this.ctx.drawImage(blockTexture, offset.x + x, offset.y + y, 1, 1);
+              ctx.drawImage(blockTexture, offset.x + x, offset.y + y, 1, 1);
           } else {
             const colors = [null, '#00f0f0', '#f0a000', '#0000f0', '#f0f000', '#00f000', '#a000f0', '#f00000'];
             this.ctx.fillStyle = typeof value === 'number' ? colors[value] : '#888';

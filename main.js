@@ -7,7 +7,7 @@ const TEXTURE_BUFFER_SIZE = 5;
 
 let user = null;
 let promptQueue = [];
-let textureQueue = [];
+let textureQueue = []; // will now store { prompt, author, texture }
 let isFetchingPrompts = false;
 let isGeneratingTextures = false;
 
@@ -44,12 +44,12 @@ async function fillTextureQueue() {
     }
 
     try {
-        const imagePromises = promptsToProcess.map(prompt =>
-            generateImage(prompt).then(url => {
+        const imagePromises = promptsToProcess.map(item =>
+            generateImage(item.prompt).then(url => {
                 if (!url) return null;
                 return new Promise((resolve) => {
                     const img = new Image();
-                    img.onload = () => resolve({ prompt, texture: img });
+                    img.onload = () => resolve({ ...item, texture: img });
                     img.onerror = () => resolve(null); // Resolve null if image fails to load
                     img.src = url;
                 });
@@ -90,10 +90,10 @@ function getNextTexture() {
     if (textureQueue.length === 0) {
         console.warn("Texture queue empty, using fallback color.");
         fillTextureQueue();
-        return { prompt: "Default", texture: null };
+        return { prompt: "Default", author: null, texture: null };
     }
     const item = textureQueue.shift();
-    displayPrompt(item.prompt);
+    displayPrompt(item.prompt, item.author);
     fillTextureQueue(); // Top up the queue
     return item;
 }

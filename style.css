@@ -60,7 +60,7 @@ h2 {
 #score-container, #lines-container, #next-piece-container, #prompt-display, #controls {
     background-color: #2a2a2a;
     padding: 15px;
-    border-radius: 8px;
+    border-radius: 5px;
     margin-bottom: 15px;
     text-align: center;
 }
@@ -77,11 +77,37 @@ h2 {
     border-radius: 5px;
 }
 
+#prompt-author {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+
+#prompt-author.hidden {
+    display: none;
+}
+
+#prompt-author-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid #555;
+}
+
+#prompt-author-name {
+    font-size: 0.9rem;
+    font-weight: bold;
+    color: #eee;
+}
+
 #prompt-display p {
     font-size: 0.9rem;
-    min-height: 5em;
+    min-height: 3em;
     word-wrap: break-word;
     color: #ccc;
+    margin-top: 0;
 }
 
 #controls p {

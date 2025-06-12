@@ -2,6 +2,9 @@ const loadingIndicator = document.getElementById('loading');
 const scoreEl = document.getElementById('score');
 const linesEl = document.getElementById('lines');
 const promptTextEl = document.getElementById('prompt-text');
+const promptAuthorEl = document.getElementById('prompt-author');
+const promptAuthorAvatarEl = document.getElementById('prompt-author-avatar');
+const promptAuthorNameEl = document.getElementById('prompt-author-name');
 const gameOverEl = document.getElementById('game-over');
 const finalScoreEl = document.getElementById('final-score');
 const nextPieceCanvas = document.getElementById('next-piece-canvas');
@@ -12,8 +15,15 @@ export function updateGameStats(score, lines) {
     linesEl.textContent = lines;
 }
 
-export function displayPrompt(prompt) {
+export function displayPrompt(prompt, author) {
     promptTextEl.textContent = prompt || '...';
+    if (author && author.username) {
+        promptAuthorAvatarEl.src = author.avatar_url;
+        promptAuthorNameEl.textContent = `@${author.username}`;
+        promptAuthorEl.classList.remove('hidden');
+    } else {
+        promptAuthorEl.classList.add('hidden');
+    }
 }
 
 export function drawNextPiece(piece, texture) {
@@ -67,4 +77,3 @@ export function showFinalError(message) {
     if (spinner) spinner.style.display = 'none';
     loadingIndicator.classList.remove('hidden');
 }
-

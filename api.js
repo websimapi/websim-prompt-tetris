@@ -84,46 +84,87 @@ async function getUserInterests(currentUser) {
 }
 
 export async function fetchNewPrompts(currentUser, count) {
-    console.log('Fetching new personalized prompts...');
-    try {
-        const userInterestSummary = await getUserInterests(currentUser);
-        
-        const completion = await websim.chat.completions.create({
-            messages: [{
-                role: 'system',
-                content: `You are a creative prompt generator for an AI image model. The images will be used as seamless textures for blocks in a Tetris-like game.
-                ${userInterestSummary}
-                Based on this, generate ${count} unique and diverse prompts for visually stunning textures. The prompts should be imaginative, ranging from natural patterns (wood, stone, fire) to futuristic sci-fi materials, abstract art, and magical surfaces. Also, introduce some related but new concepts to keep the game visually interesting.
-                Focus on pattern and texture descriptions.
-                Respond with a JSON object following this schema: { "prompts": ["prompt1", "prompt2", ...] }`,
-            }, {
-                role: 'user',
-                content: `Generate ${count} texture prompts.`,
-            }],
-            json: true,
-        });
+    console.log('Fetching new prompts...');
+    let fetchedPrompts = [];
 
-        const result = JSON.parse(completion.content);
-        if (result.prompts && Array.isArray(result.prompts)) {
-            console.log(`Fetched ${result.prompts.length} new personalized prompts.`);
-            return result.prompts;
+    // 1. Fetch prompts from followed users
+    if (currentUser) {
+        try {
+            const { projects } = await fetchFollowingProjects(currentUser, count);
+            if (projects && projects.length > 0) {
+                const promptsFromFollowing = projects
+                    .map(p => {
+                        if (p.site && p.site.prompt && p.site.prompt.text && p.project && p.project.created_by) {
+                            return {
+                                prompt: p.site.prompt.text,
+                                author: {
+                                    username: p.project.created_by.username,
+                                    avatar_url: p.project.created_by.avatar_url || `https://images.websim.com/avatar/${p.project.created_by.username}`
+                                }
+                            };
+                        }
+                        return null;
+                    })
+                    .filter(p => p !== null && p.prompt.trim() !== '');
+                
+                fetchedPrompts.push(...promptsFromFollowing);
+                console.log(`Fetched ${promptsFromFollowing.length} prompts from followed users.`);
+            }
+        } catch (e) {
+            console.error("Error fetching prompts from following:", e);
         }
-        return [];
-    } catch (error) {
-        console.error('Error fetching prompts:', error);
-        // Add some fallback prompts
-        return [
-            "glowing magical runes carved in ancient stone",
-            "molten lava with cooling obsidian cracks, seamless texture",
-            "a circuit board with pulsating neon lights",
-            "dragon scales, iridescent and shimmering",
-            "a cross-section of a geode with sparkling crystals",
-            "peacock feathers, vibrant and detailed",
-            "a field of bioluminescent mushrooms, top-down view",
-            "polished mahogany wood grain",
-            "colorful stained glass window pattern"
-        ];
     }
+
+    // 2. If not enough, generate more
+    const needed = Math.max(0, count - fetchedPrompts.length);
+    if (needed > 0) {
+        console.log(`Not enough prompts from following, generating ${needed} more.`);
+        try {
+            const userInterestSummary = await getUserInterests(currentUser);
+            
+            const completion = await websim.chat.completions.create({
+                messages: [{
+                    role: 'system',
+                    content: `You are a creative prompt generator for an AI image model. The images will be used as seamless textures for blocks in a Tetris-like game.
+                    ${userInterestSummary}
+                    Based on this, generate ${needed} unique and diverse prompts for visually stunning textures. The prompts should be imaginative, ranging from natural patterns (wood, stone, fire) to futuristic sci-fi materials, abstract art, and magical surfaces. Also, introduce some related but new concepts to keep the game visually interesting.
+                    Focus on pattern and texture descriptions.
+                    Respond with a JSON object following this schema: { "prompts": ["prompt1", "prompt2", ...] }`,
+                }, {
+                    role: 'user',
+                    content: `Generate ${needed} texture prompts.`,
+                }],
+                json: true,
+            });
+
+            const result = JSON.parse(completion.content);
+            if (result.prompts && Array.isArray(result.prompts)) {
+                const generatedPrompts = result.prompts.map(p => ({ prompt: p, author: null }));
+                fetchedPrompts.push(...generatedPrompts);
+                console.log(`Generated ${generatedPrompts.length} new prompts.`);
+            }
+        } catch (error) {
+            console.error('Error fetching generated prompts:', error);
+            // Add some fallback prompts
+            const fallbackPrompts = [
+                "glowing magical runes carved in ancient stone",
+                "molten lava with cooling obsidian cracks, seamless texture",
+                "a circuit board with pulsating neon lights",
+                "dragon scales, iridescent and shimmering",
+                "a cross-section of a geode with sparkling crystals"
+            ].slice(0, needed).map(p => ({ prompt: p, author: null }));
+            fetchedPrompts.push(...fallbackPrompts);
+        }
+    }
+    
+    // 3. Shuffle to mix them up
+    for (let i = fetchedPrompts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fetchedPrompts[i], fetchedPrompts[j]] = [fetchedPrompts[j], fetchedPrompts[i]];
+    }
+
+    // Ensure we don't exceed the requested count
+    return fetchedPrompts.slice(0, count);
 }
 
 export async function fetchFollowingProjects(currentUser, count, afterCursor = null) {

@@ -166,6 +166,26 @@ export class Tetris {
     });
   }
 
+  getBoardAsImageDataUrl() {
+    const snapshotBlockSize = 10; // Small size for each block in the snapshot
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = COLS * snapshotBlockSize;
+    tempCanvas.height = ROWS * snapshotBlockSize;
+    const tempCtx = tempCanvas.getContext('2d');
+    tempCtx.fillStyle = '#111'; // Background for empty cells
+    tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+
+    this.board.forEach((row, y) => {
+        row.forEach((value, x) => {
+            // value is an Image object (texture) if it's not 0
+            if (value !== 0 && typeof value === 'object' && value.complete && value.naturalWidth > 0) {
+                tempCtx.drawImage(value, x * snapshotBlockSize, y * snapshotBlockSize, snapshotBlockSize, snapshotBlockSize);
+            }
+        });
+    });
+    return tempCanvas.toDataURL('image/png');
+  }
+
   clearLines() {
     let linesCleared = 0;
     outer: for (let y = this.board.length - 1; y >= 0; y--) {

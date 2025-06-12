@@ -202,3 +202,46 @@ export async function generateImage(prompt) {
         return 'https://images.websim.com/default-texture.png'; // Return a fallback URL
     }
 }
+
+export async function generateRewardBlockFromBoard(imageDataUrl) {
+    try {
+        console.log("Generating reward block from board image...");
+        const completion = await websim.chat.completions.create({
+            messages: [
+                {
+                    role: "system",
+                    content: `You are an AI assistant that designs unique Tetris block visuals.
+Based on the provided composite image of textures from a game, create a concise textual prompt for a *new, single, unique Tetris block texture*.
+The new texture should be inspired by the themes, colors, and patterns in the input image but should be a novel design suitable for a single Tetris piece.
+Focus on visual description for an image generation model.
+Respond directly with JSON, following this JSON schema, and no other text:
+{ "block_prompt": "description for a new block texture, e.g., 'swirling galaxy inside a crystal cube' or 'glowing lava rock with ancient runes'" }`
+                },
+                {
+                    role: "user",
+                    content: [
+                        { type: "text", text: "Analyze this composite image and generate a prompt for a new Tetris block texture." },
+                        { type: "image_url", image_url: { url: imageDataUrl } },
+                    ],
+                }
+            ],
+            json: true,
+        });
+
+        const result = JSON.parse(completion.content);
+        if (result && result.block_prompt) {
+            console.log(`Generated reward block prompt: "${result.block_prompt}"`);
+            const imageResult = await websim.imageGen({
+                prompt: `${result.block_prompt}, detailed texture for a single game block, vibrant, high resolution, isolated design`,
+                aspect_ratio: "1:1"
+            });
+            return imageResult.url;
+        } else {
+            console.error("Failed to get a valid block_prompt from AI for reward.", result);
+            return null;
+        }
+    } catch (error) {
+        console.error('Error generating reward block:', error);
+        return null;
+    }
+}

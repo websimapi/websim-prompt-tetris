@@ -10,6 +10,7 @@ const finalScoreEl = document.getElementById('final-score');
 const texturePreviewImageEl = document.getElementById('texture-preview-image');
 const nextPieceCanvas = document.getElementById('next-piece-canvas');
 const nextPieceCtx = nextPieceCanvas.getContext('2d');
+const inventoryItemsEl = document.getElementById('inventory-items');
 
 let fullPromptText = '';
 
@@ -93,6 +94,7 @@ export function hideGameOver() {
 export function showLoading(message) {
     const p = loadingIndicator.querySelector('p');
     if (p) p.textContent = message;
+    loadingIndicator.style.opacity = '1'; // Ensure it's visible if previously hidden
     loadingIndicator.classList.remove('hidden');
 }
 
@@ -106,4 +108,15 @@ export function showFinalError(message) {
     if (p) p.textContent = message;
     if (spinner) spinner.style.display = 'none';
     loadingIndicator.classList.remove('hidden');
+}
+
+export function addRewardToInventory(imageUrl) {
+    if (!inventoryItemsEl) {
+        console.error("Inventory items container not found!");
+        return;
+    }
+    const img = document.createElement('img');
+    img.src = imageUrl;
+    img.alt = "Collected Reward Block";
+    inventoryItemsEl.appendChild(img);
 }

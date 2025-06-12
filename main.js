@@ -1,6 +1,15 @@
-import { fetchNewPrompts, generateImage } from './api.js';
+import { 
+    showLoading, 
+    hideLoading, 
+    updateGameStats, 
+    displayPrompt, 
+    drawNextPiece, 
+    showGameOver, 
+    hideGameOver,
+    addRewardToInventory 
+} from './ui.js';
+import { fetchNewPrompts, generateImage, generateRewardBlockFromBoard } from './api.js';
 import { Tetris } from './tetris.js';
-import { showLoading, hideLoading, updateGameStats, displayPrompt, drawNextPiece, showGameOver, hideGameOver } from './ui.js';
 
 const PROMPT_BUFFER_SIZE = 10;
 const TEXTURE_BUFFER_SIZE = 5;
@@ -122,10 +131,32 @@ function playerDrop() {
         if (linesCleared > 0) {
             updateGameStats(tetris.score, tetris.lines);
             dropInterval = Math.max(200, 1000 - tetris.lines * 10);
+            if (linesCleared === 4) { // A "Tetris" was cleared!
+                handleTetrisReward();
+            }
         }
         setupNewPiece();
     }
     dropCounter = 0;
+}
+
+async function handleTetrisReward() {
+    showLoading("Crafting your unique block...");
+    try {
+        const boardImageDataUrl = tetris.getBoardAsImageDataUrl();
+        if (boardImageDataUrl) {
+            const rewardBlockImageUrl = await generateRewardBlockFromBoard(boardImageDataUrl);
+            if (rewardBlockImageUrl) {
+                addRewardToInventory(rewardBlockImageUrl);
+            } else {
+                console.warn("Could not generate a reward block image.");
+            }
+        }
+    } catch (error) {
+        console.error("Error in handleTetrisReward:", error);
+    } finally {
+        hideLoading();
+    }
 }
 
 function handleKeyDown(event) {
@@ -158,6 +189,9 @@ function handleKeyDown(event) {
             if (linesCleared > 0) {
                 updateGameStats(tetris.score, tetris.lines);
                 dropInterval = Math.max(200, 1000 - tetris.lines * 10);
+                if (linesCleared === 4) { // A "Tetris" was cleared!
+                    handleTetrisReward();
+                }
             }
             setupNewPiece();
             dropCounter = 0;

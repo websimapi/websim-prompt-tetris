@@ -122,21 +122,30 @@ export class Tetris {
   }
 
   rotate() {
+    const originalPos = { ...this.player.pos };
     const originalMatrix = this.player.matrix;
+    
     const rotated = originalMatrix[0].map((_, colIndex) =>
       originalMatrix.map(row => row[colIndex]).reverse()
     );
     this.player.matrix = rotated;
 
-    let offset = 1;
-    while (this.checkCollision()) {
-      this.player.pos.x += offset;
-      offset = -(offset + (offset > 0 ? 1 : -1));
-      if (offset > this.player.matrix[0].length) {
-        this.player.matrix = originalMatrix; // could not fit, rotate back
-        this.player.pos.x -= (offset > 0 ? offset-1 : offset+1)
-        return;
-      }
+    // Check for collision after rotation.
+    // If there is one, try to "wall kick" the piece.
+    if (this.checkCollision()) {
+        const kickOffsets = [0, 1, -1, 2, -2]; // standard kick offsets to try
+        
+        for (const offset of kickOffsets) {
+            this.player.pos.x = originalPos.x + offset;
+            if (!this.checkCollision()) {
+                // Found a valid position
+                return;
+            }
+        }
+
+        // If no kick offset worked, revert the rotation and position
+        this.player.matrix = originalMatrix;
+        this.player.pos = originalPos;
     }
   }
 
@@ -193,25 +202,17 @@ export class Tetris {
     this.ctx.fillStyle = '#222';
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-    this.drawMatrix(this.ctx, this.board, { x: 0, y: 0 });
-    this.drawMatrix(this.ctx, this.player.matrix, this.player.pos, this.player.texture);
+    this.drawMatrix(this.board, { x: 0, y: 0 });
+    this.drawMatrix(this.player.matrix, this.player.pos, this.player.texture);
   }
 
-  drawBoardOnCanvas(canvas) {
-      const ctx = canvas.getContext('2d');
-      ctx.scale(BLOCK_SIZE, BLOCK_SIZE);
-      ctx.fillStyle = '#222';
-      ctx.fillRect(0, 0, COLS, ROWS);
-      this.drawMatrix(ctx, this.board, { x: 0, y: 0 });
-  }
-
-  drawMatrix(ctx, matrix, offset, texture) {
+  drawMatrix(matrix, offset, texture) {
     matrix.forEach((row, y) => {
       row.forEach((value, x) => {
         if (value !== 0) {
           const blockTexture = (typeof value === 'object' && value !== null) ? value : texture;
           if (blockTexture && blockTexture.complete && blockTexture.naturalWidth > 0) {
-              ctx.drawImage(blockTexture, offset.x + x, offset.y + y, 1, 1);
+              this.ctx.drawImage(blockTexture, offset.x + x, offset.y + y, 1, 1);
           } else {
             const colors = [null, '#00f0f0', '#f0a000', '#0000f0', '#f0f000', '#00f000', '#a000f0', '#f00000'];
             this.ctx.fillStyle = typeof value === 'number' ? colors[value] : '#888';
